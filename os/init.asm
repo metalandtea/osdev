@@ -1,4 +1,34 @@
+switch_to_32bit:
+    cli ;stop interrupts
+    lgdt [GDT_descriptor] ;load gdt descriptor
+    mov eax, cr0 ;
+    or eax, 1
+    mov cr0, eax
 
+    jmp CSS:start_protected_mode
+
+[bits 32]
+start_protected_mode:
+    ;reset all the pointer stuff
+    mov ax, 0x10
+    mov ds, ax
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    ;setup stack
+    mov esp, 0x90000
+    mov ebp, esp
+
+    ;jump to kernel
+    jmp CSS:kernel_start
+
+;
+;   GLOBAL DESCRIPTOR TABLE
+;
+align 8
 GDT_start:
     null_descriptor:    ; offset 0
         dq 0x00000000   ; null sector size
@@ -13,7 +43,7 @@ GDT_start:
         ;Lower four bits are flags and upper
         ;four bits are the next 4 bits of the limit
         db 0b1100_1111  ; last 4 bits of flags and the last 4 bits of the limit
-        db 0x0          ; base 24-31 bit  
+        db 0x0          ; base 24-31 bit
 
     GDT_data_descriptor:
         dw 0xffff       ; first 16 bits of limit
@@ -30,3 +60,5 @@ GDT_descriptor:
 
 CSS equ GDT_code_descriptor - GDT_start
 DSS equ GDT_data_descriptor - GDT_start
+
+times 1024-($-$$) db 0x0
