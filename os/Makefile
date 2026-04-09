@@ -5,10 +5,11 @@ export FILE = RNDM_GARBAGE
 export TOOLS = makefunctions
 export SRC = ../os
 export BUILD = ../build
+export DBG = ../debug
 
 #Flags
 QEMU_FLAGS = -serial stdio
-ASM_FLAGS = -f bin
+ASM_FLAGS = -f bin -l $(DBG)/output.lst
 
 BUILD_REQ = $(BUILD)/kernel
 
@@ -36,3 +37,4 @@ rmb:
 
 clean:
 	rm -rf $(BUILD)/*
+	rm -rf $(DBG)/*

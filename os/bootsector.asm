@@ -9,7 +9,7 @@ boot_start:
     mov bx, switch_to_32bit
 
     mov ah, 0x2 ; ah -> instruction
-    mov al, 11 ; al -> #of sectors to read
+    mov al, 63 ; al -> #of sectors to read
     mov ch, 0x0 ; cylinder 0
     mov cl, 0x2 ; sector 2
     mov dh, 0x0 ; dh -> head number

@@ -98,12 +98,15 @@ vga_csr_update:
     mov dx, word [vga_CRTCAddr]
     mov al, 0x0E
     out dx, al
+
     inc dx
     mov al, bh
     out dx, al
+    
     dec dx
     mov al, 0x0F
     out dx, al
+
     inc dx
     mov al, bl
     out dx, al
@@ -118,8 +121,8 @@ vga_csr_update:
 vga_csr_inc:
     push eax
     inc word [vga_CsrX]
-    mov al, [vga_CsrX]
-    cmp al, [vga_Width]
+    mov ax, word [vga_CsrX]
+    cmp ax, word [vga_Width]
     jne .done
 
     mov word [vga_CsrX], 0
@@ -159,10 +162,10 @@ vga_csr_putc:
     mov al, byte [vga_CsrY]
     mov cl, byte [vga_Width]
     mul cl
-    add al, al
-    mov cl, byte [vga_CsrX]
-    add al, cl
-    add al, cl
+    add ax, ax
+    mov cx, word [vga_CsrX]
+    add ax, cx
+    add ax, cx
 
     mov edx, dword [vga_Addr]
     mov byte [edx+eax], bl
@@ -183,7 +186,7 @@ vga_csr_puts:
     xor ecx, ecx
 .lp:
     mov al, byte [esi+ecx]
-    cmp al, 0
+    cmp al, byte 0x0
     je .done
     call vga_csr_putc
     inc ecx
@@ -194,3 +197,13 @@ vga_csr_puts:
     pop eax
     ret
 
+vga_csr_newline:
+    inc word [vga_CsrY]
+    mov word [vga_CsrX], 0x0
+    call vga_csr_update
+    ret
+
+vga_csr_newline_preserve:
+    inc word [vga_CsrX]
+    call vga_csr_update
+    ret

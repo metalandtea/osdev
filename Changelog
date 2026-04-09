@@ -1,0 +1,20 @@
+# Changelog
+
+DOCUMENTATION IS OUT OF DATE!!!
+
+-restructured boot and kernel to not have to link things with linker
+-organized files (ongoing)
+-rewrote vga.asm (was originally textdriver.asm)
+-small edits to serial.asm (was also renamed from serialdriver.asm)
+-added basic debug functionality with .lst file and .map file (for looking at assembly code)
+-temporarily got rid of IDT (will come back with ISRs very soon)
+-addded changelog : )
+
+To be done:
+
+-rewrite docs
+-see if we can section code with start= and vstart= without stuff breaking
+-rewrite debug serial driver (low priority)
+-make basic memory driver for floppy (so we can use more adresses without dumb stuff)
+-implement panic.asm (beyond you know, just a hang)
+-interrupts (obviously)
