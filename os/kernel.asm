@@ -18,7 +18,6 @@ kernel_start:
     call vga_csr_disable
     mov esi, kmsg_1
     call vga_csr_puts
-    mov edx, 0xb8000
     call vga_putd
 
 exit:
