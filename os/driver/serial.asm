@@ -30,7 +30,7 @@ DBG_serialPort equ 0x3F8
 ;
 ; serialStart
 ;
-dbg_serial_start:
+dbg_serial_init:
     ;this is all fine because it can be evaluated at compile time
     outb (DBG_serialPort + 1), 0x00 ; disable interrupts
     outb (DBG_serialPort + 3), 0x80 ; enable DLAB 

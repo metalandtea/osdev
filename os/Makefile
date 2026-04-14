@@ -8,7 +8,7 @@ export BUILD = ../build
 export DBG = ../debug
 
 #Flags
-QEMU_FLAGS = -serial stdio
+QEMU_FLAGS = -serial file:$(DBG)/serialdbg.log
 ASM_FLAGS = -f bin -l $(DBG)/output.lst
 
 BUILD_REQ = $(BUILD)/kernel

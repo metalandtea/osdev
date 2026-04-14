@@ -1,12 +1,192 @@
 
 ; variables
-vga_Color db 0x02
+vga_Color db 0x0f
 vga_CsrX dw 0x0
 vga_CsrY dw 0x0
 vga_Width dw 0x50 ;80
 vga_Height dw 0x19 ;25
 vga_Addr dd 0xb8000
 vga_Size dd 0x2000
+
+
+;-----------------
+;   in <- dl=hex
+;   out <- dl=flipped hex
+hex_flipb:
+    push eax
+    ;flip nibbles
+    mov ah, dl ;0x24
+    shr ah, 4 ;0x02
+    mov al, dl ;0x24
+    shl al, 4 ;0x20
+    or ah, al
+
+    mov dl, ah
+    pop eax
+    ret
+;-----------------
+;   in <-dx=hex
+;   out <- dx=flipped hex
+hex_flipw:
+    push eax
+    push ecx
+
+    mov ax, dx ;0x2345
+    shr ax, 8 ; 0x0023
+    mov cx, dx ; 0x2345
+    shl cx, 8 ; 0x4500
+    or ax, cx ;0x4523
+    
+    mov dx, ax
+    pop ecx
+    pop eax
+    ret
+
+;-----------------
+;   in <-edx=hex
+;   out <- edx=flipped hex
+hex_flipd:
+    push eax
+    push ecx
+
+    mov eax, edx ;0x2345
+    shr eax, 16 ; 0x0023
+    mov ecx, edx ; 0x2345
+    shl ecx, 16 ; 0x4500
+    or eax, ecx ;0x4523
+    
+    mov edx, eax
+    pop ecx
+    pop eax
+    ret
+
+;
+;   in <- dl=hex value
+;   out <- ah=character
+;       <- dl=new hex
+;   other regs preservered       
+hex_nibble_to_char:
+    push dx
+    and dl, 0x0f
+hex_lookup:
+    cmp dl, 0x01
+    je .1
+    cmp dl, 0x02
+    je .2
+    cmp dl, 0x03
+    je .3
+    cmp dl, 0x04
+    je .4
+    cmp dl, 0x05
+    je .5
+    cmp dl, 0x06
+    je .6
+    cmp dl, 0x07
+    je .7
+    cmp dl, 0x08
+    je .8
+    cmp dl, 0x09
+    je .9
+    cmp dl, 0x0a
+    je .a
+    cmp dl, 0x0b
+    je .b
+    cmp dl, 0x0c
+    je .c
+    cmp dl, 0x0d
+    je .d
+    cmp dl, 0x0e
+    je .e
+    cmp dl, 0x0f
+    je .f
+.0: 
+    mov al, '0'
+    jmp .done
+.1: 
+    mov al, '1'
+    jmp .done
+.2:
+    mov al, '2'
+    jmp .done
+.3:
+    mov al, '3'
+    jmp .done
+.4:
+    mov al, '4'
+    jmp .done
+.5:
+    mov al, '5'
+    jmp .done
+.6: 
+    mov al, '6'
+    jmp .done
+.7:
+    mov al, '7'
+    jmp .done
+.8:
+    mov al, '8'
+    jmp .done
+.9:
+    mov al, '9'
+    jmp .done
+.a:
+    mov al, 'a'
+    jmp .done
+.b:
+    mov al, 'b'
+    jmp .done
+.c:
+    mov al, 'c'
+    jmp .done
+.d:
+    mov al, 'd'
+    jmp .done
+.e:
+    mov al, 'e'
+    jmp .done
+.f:
+    mov al, 'f'
+
+.done:
+    pop dx
+    shr dl, 4
+    ret
+;--------------------------------
+;   in -> dl=byte   
+;   out <- all reg preserved
+vga_putb:
+    push dx
+    call hex_flipb
+    call hex_nibble_to_char
+    call vga_csr_putc
+    call hex_nibble_to_char
+    call vga_csr_putc
+    pop dx
+    ret
+
+;--------------------------------
+;   in -> dx=word
+;   out <- all reg preserved
+vga_putw:
+    push dx
+    call hex_flipw
+    call vga_putb
+    shr dx, 8
+    call vga_putb
+    pop dx
+    ret
+    
+;--------------------------------
+;   in -> edx=word
+;   out <- all reg preserved
+vga_putd:
+    push edx
+    call hex_flipd
+    call vga_putw
+    shr dx, 16
+    call vga_putw
+    pop edx
+    ret
 
 vga_CRTCAddr dw 0x3D4 ;port (+1 is data)
 
