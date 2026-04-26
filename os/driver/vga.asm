@@ -158,9 +158,9 @@ vga_putb:
     push dx
     call hex_flipb
     call hex_nibble_to_char
-    call vga_csr_putc
+    call vga_putc
     call hex_nibble_to_char
-    call vga_csr_putc
+    call vga_putc
     pop dx
     ret
 
@@ -175,15 +175,22 @@ vga_putw:
     call vga_putb
     pop dx
     ret
+
+vga_put_hex_repr:
+    mov al, '0'
+    call vga_putc
+    mov al, 'x'
+    call vga_putc
+    ret
     
 ;--------------------------------
-;   in -> edx=word
+;   in -> edx=Dword
 ;   out <- all reg preserved
 vga_putd:
     push edx
     call hex_flipd
     call vga_putw
-    shr dx, 16
+    shr edx, 16
     call vga_putw
     pop edx
     ret
@@ -194,8 +201,8 @@ vga_init:
     mov word [vga_CsrX], 0x0
     mov word [vga_CsrY], 0x0
     call vga_clear
-    call vga_csr_enable
-    call vga_csr_update
+    call vga_enable_csr
+    call vga_update
 .done:
     ret
 
@@ -226,7 +233,7 @@ vga_clear:
 ;==================================;
 ;           Cursor                 
 ;==================================;
-vga_csr_disable:
+vga_disable_csr:
     pushf
     mov dx, [vga_CRTCAddr]
     mov al, 0x0A ; low cursor shape register
@@ -240,7 +247,7 @@ vga_csr_disable:
 
 ;   in <- n/a
 ;
-vga_csr_enable:
+vga_enable_csr:
     push eax
     push ebx
     push edx
@@ -262,7 +269,7 @@ vga_csr_enable:
 
 ;   in <- n/a
 ;   out <- allreg preserved
-vga_csr_update:
+vga_update:
     push eax
     push ebx
     push edx
@@ -298,7 +305,7 @@ vga_csr_update:
 
 ;   in <- n/a
 ;   out <- allreg preserved
-vga_csr_inc:
+vga_inc:
     push eax
     inc word [vga_CsrX]
     mov ax, word [vga_CsrX]
@@ -311,7 +318,7 @@ vga_csr_inc:
     pop eax
     ret
 
-vga_csr_dec:
+vga_dec:
     push eax
     cmp word [vga_CsrX], 0
     jne .done
@@ -330,8 +337,9 @@ vga_csr_dec:
 
 ;   in <- al = char
 ;   out <- allreg preserved
-vga_csr_putc:
+vga_putc:
     push eax
+    push ebx
     push ecx
     push edx
     push edi
@@ -349,18 +357,22 @@ vga_csr_putc:
 
     mov edx, dword [vga_Addr]
     mov byte [edx+eax], bl
+    add edx, 1
+    mov bl, [vga_Color]
+    mov byte [edx+eax],bl
 
-    call vga_csr_inc
+    call vga_inc
 
     pop edi
     pop edx
     pop ecx
+    pop ebx
     pop eax
     ret
 
 ;   in <- esi = null terminated string ptr
 ;   out <- allreg preserved
-vga_csr_puts:
+vga_puts:
     push eax
     push ecx
     xor ecx, ecx
@@ -368,22 +380,138 @@ vga_csr_puts:
     mov al, byte [esi+ecx]
     cmp al, byte 0x0
     je .done
-    call vga_csr_putc
+    call vga_putc
     inc ecx
     jmp .lp
 .done:
-    call vga_csr_update
+    call vga_update
     pop ecx
     pop eax
     ret
 
-vga_csr_newline:
+vga_newline:
     inc word [vga_CsrY]
     mov word [vga_CsrX], 0x0
-    call vga_csr_update
+    call vga_update
     ret
 
-vga_csr_newline_preserve:
-    inc word [vga_CsrX]
-    call vga_csr_update
+vga_newline_preserve:
+    inc word [vga_CsrY]
+    call vga_update
     ret
+
+;-------------------------
+_RegisterNum db 0x8
+
+_RegisterRepr:
+    db "EAX=", 0x0
+    db "EBX=", 0x0
+    db "ECX=", 0x0
+    db "EDX=", 0x0
+    db "ESP=", 0x0
+    db "EBP=", 0x0
+
+    db "ESI=", 0x0
+    db "EDI=", 0x0
+
+_TempDWord_0 dd 0x0
+_TempDWord_1 dd 0x0
+
+;-----------------------
+;   in <- ecx=offset*4
+;   out <- all reg preserved
+;
+; eax = 0
+; ebx = 1
+; ecx = 2
+; edx = 3
+; esp = 4
+; ebp = 5
+; esi = 6
+; edi = 7
+vga_put_register_repr:
+    push esi
+    push eax
+
+    mov esi, _RegisterRepr
+    add esi, ecx
+    add esi, ecx
+    add esi, ecx
+    add esi, ecx
+    add esi, ecx
+
+    call vga_puts
+
+    pop eax
+    pop esi
+    ret
+
+;-----------------------
+;   in <- none
+;   out <- all regs preserved
+vga_dump_regs:
+    push eax
+    push ebx
+    push ecx
+    push edx
+    push esi
+
+    mov byte [vga_Color], VGA_COLOR_REG_H
+    mov dword [_TempDWord_0], esi
+    mov esi, dbg_str_0
+    call vga_puts
+
+    mov byte [vga_Color], VGA_COLOR_REG
+    call vga_newline
+
+    mov dword [_TempDWord_0], edx
+    mov dword [_TempDWord_1], ecx
+
+    mov ecx, 0
+    mov edx, eax
+    call .dump_reg
+
+    mov ecx, 1
+    mov edx, ebx
+    call .dump_reg
+
+    mov ecx, 2
+    mov edx, dword [_TempDWord_1] ;ecx
+    call .dump_reg
+
+    mov ecx, 3
+    mov edx, dword [_TempDWord_0] ;edx
+    call .dump_reg
+
+    pop eax
+    pop ebx
+    pop ecx
+    pop edx
+    pop esi
+    ret
+
+.dump_reg:
+    call vga_put_register_repr
+    call vga_put_hex_repr
+    call vga_putd
+    call vga_newline
+    ret
+
+; Debug Strings
+dbg_str_0 db "[Debug]", 0x0
+
+;
+;   Colors!!!
+;
+
+VGA_COLOR_TXT equ 0x07
+
+VGA_COLOR_SUCCESS equ 0x02
+
+VGA_COLOR_FAIL equ 0x04
+VGA_COLOR_FAIL_H equ 0x40
+
+VGA_COLOR_INTERRUPT equ 0x5f
+
+VGA_COLOR_REG equ 0x03
+VGA_COLOR_REG_H equ 0x30

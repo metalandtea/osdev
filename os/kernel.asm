@@ -1,29 +1,32 @@
 ; Debugging
-
 [map all ../debug/output.map]
 
 ;
 ;   --[ BOOT ]--
 ;
-%include "bootsector.asm"
-%include "init.asm"
+%include 'bootsector.asm'
+%include 'init.asm'
+%include "sys/sysvars.asm"
 
-kmsg_brack db "<===]-=-=-=-=-=-=-=-=-=[===>", 0x0
-kmsg_1 db "Video Memory Address: ", 0x0
-kmsg_help_msg db "      muahahahaha", 0x0
-kmsg_usr db ">: ", 0x0
-
+kstart db "Start", 0x0
+kdone db "Done", 0x0
 kernel_start:
     call vga_init
-    call vga_csr_disable
-    mov esi, kmsg_1
-    call vga_csr_puts
-    call vga_putd
+    call IDT_init
+
+    mov cl, 0x20
+    mov ch, 0x28
+    call pic_remap
+    call pit_init
+
+    jmp CSS:kernel_main
+
+kernel_main:
 
 exit:
     cli
     hlt
     jmp $
 
-;%include "interrupts.asm"
+%include "interrupts.asm"
 %include "drivers.asm"

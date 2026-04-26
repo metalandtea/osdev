@@ -1,3 +1,6 @@
+;NOTE:
+;   Right now booting will NOT work on hardware, just virtualization like QEMU
+;   (we need to spin it multiple times, basically)
 [org 0x7c00]
 [bits 16]
 
@@ -7,6 +10,8 @@ boot_start:
     mov ax, 0x0000 ;pointer (0x0000: 0x0300)
     mov es, ax
     mov bx, switch_to_32bit
+
+    mov cx, 0x10
 
     mov ah, 0x2 ; ah -> instruction
     mov al, 63 ; al -> #of sectors to read
