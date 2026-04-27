@@ -1,4 +1,7 @@
-
+;
+;   GLOBAL DESCRIPTOR TABLE
+;
+align 8
 GDT_start:
     null_descriptor:    ; offset 0
         dq 0x00000000   ; null sector size
@@ -13,7 +16,7 @@ GDT_start:
         ;Lower four bits are flags and upper
         ;four bits are the next 4 bits of the limit
         db 0b1100_1111  ; last 4 bits of flags and the last 4 bits of the limit
-        db 0x0          ; base 24-31 bit  
+        db 0x0          ; base 24-31 bit
 
     GDT_data_descriptor:
         dw 0xffff       ; first 16 bits of limit

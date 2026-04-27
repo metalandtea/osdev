@@ -1,9 +1,11 @@
+switch_to_32bit:
+    cli ;stop interrupts
+    lgdt [GDT_descriptor] ;load gdt descriptor
+    mov eax, cr0 ;
+    or eax, 1
+    mov cr0, eax
 
-; text video memory starts at 0xb8000
-; first byte: character
-; second byte: color
-
-section .code
+    jmp CSS:start_protected_mode
 
 [bits 32]
 start_protected_mode:
@@ -17,8 +19,8 @@ start_protected_mode:
     mov ss, ax
 
     ;setup stack
-    mov esp, STACK_TOP
+    mov esp, 0x90000
     mov ebp, esp
 
     ;jump to kernel
-    jmp CSS:kernel
+    jmp kernel_start
