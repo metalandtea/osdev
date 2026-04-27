@@ -9,6 +9,7 @@ export DBG = ../debug
 
 #Flags
 QEMU_FLAGS = -serial file:$(DBG)/serialdbg.log -monitor stdio
+QEMU_DBG_FLAGS = -serial none
 ASM_FLAGS = -f bin -l $(DBG)/output.lst
 
 BUILD_REQ = $(BUILD)/kernel
@@ -29,7 +30,7 @@ $(BUILD)/$(IMG): $(BUILD_REQ)
 	dd if=$(BUILD)/$(IMG_BIN) of=$(BUILD)/$(IMG) 
 
 run: $(BUILD)/$(IMG)
-	qemu-system-x86_64 -drive if=floppy,file=$(BUILD)/$(IMG),format=raw $(QEMU_FLAGS)
+	qemu-system-x86_64 -drive if=floppy,file=$(BUILD)/$(IMG),format=raw $(QEMU_DBG_FLAGS)
 
 #Call like this: make rmb FILE=<filename in build>
 rmb:

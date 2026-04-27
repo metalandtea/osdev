@@ -31,6 +31,9 @@ TST_DIVISOR equ 1193182/100; 10000 hz
 
 
 pit_init: ;will send spruious interrupt (will fix later lmao)
+    push eax
+    push esi
+
     mov al, 0011_0110b
     out PIT_CMD, al
 
@@ -41,4 +44,12 @@ pit_init: ;will send spruious interrupt (will fix later lmao)
 
     mov al, 0x0
     call pic_send_eoi
+
+    mov esi, .msg_Succ
+    call vga_give_ok
+
+    pop esi
+    pop eax
     ret
+
+.msg_Succ db "PIT timer has been initialized", 0x0

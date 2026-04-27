@@ -8,20 +8,29 @@
 %include 'init.asm'
 %include "sys/sysvars.asm"
 
-kstart db "Start", 0x0
-kdone db "Done", 0x0
+section .KERNEL
 kernel_start:
     call vga_init
+    call dbg_serial_init
     call IDT_init
 
     mov cl, 0x20
     mov ch, 0x28
-    call pic_remap
+    call pic_init
     call pit_init
+
+    call vga_newline
+    mov esi, .msg_enter
+    call vga_puts
+    call vga_newline
 
     jmp CSS:kernel_main
 
+.msg_enter db "Entering the Kernel Space: ", 0x0
+
 kernel_main:
+    
+
 
 exit:
     cli

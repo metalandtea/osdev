@@ -49,13 +49,18 @@ dbg_serial_init:
     je .succ
 
 .fail:
-    cli
-    hlt
-    jmp .fail
+    mov esi, .msg_Fail
+    call vga_give_fail
+    ret
 
 .succ:
+    mov esi, .msg_Succ
+    call vga_give_ok
     outb (DBG_serialPort + 4), 0x0F ;put in normal mode
     ret
+
+.msg_Fail db "Serial could not be initialized (I disabled it hehe)", 0x0
+.msg_Succ db "Serial has been initialized", 0x0
 
 ;
 ;   serialPutC

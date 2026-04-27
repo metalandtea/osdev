@@ -39,7 +39,8 @@ pic_send_eoi: ;eoi = end of interrupt
 ; in:   cl <- master loc
 ;       ch <- slave loc
 ; out: regs preserved
-pic_remap:
+pic_init:
+    push esi
     push eax
     push ecx
 
@@ -65,9 +66,15 @@ pic_remap:
     out PIC_M_DATA, al
     out PIC_S_DATA, al
 
+    mov esi, .msg_Succ
+    call vga_give_ok
+
+    pop esi
     pop ecx
     pop eax
     ret
+
+.msg_Succ db "PIC has been initialized", 0x0
 
 ;-------------------------------
 ;

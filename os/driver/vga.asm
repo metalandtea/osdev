@@ -1,13 +1,49 @@
+;
+;   Colors!!!
+;
+VGA_COLOR_TXT equ 0x07
 
-; variables
-vga_Color db 0x0f
-vga_CsrX dw 0x0
-vga_CsrY dw 0x0
-vga_Width dw 0x50 ;80
-vga_Height dw 0x19 ;25
-vga_Addr dd 0xb8000
-vga_Size dd 0x2000
+VGA_COLOR_SUCCESS equ 0x02
 
+VGA_COLOR_FAIL equ 0x04
+VGA_COLOR_FAIL_H equ 0x40
+
+VGA_COLOR_INTERRUPT equ 0x5f
+
+VGA_COLOR_REG equ 0x03
+VGA_COLOR_REG_H equ 0x30
+
+;
+;   Debug
+;
+
+;--------------
+; in:   esi <- dbg msg
+; out:  regs preserved
+vga_give_ok:
+    push esi
+    mov byte [os_VgaCol], VGA_COLOR_SUCCESS
+    mov esi, os_MsgOk
+    call vga_puts
+    mov byte [os_VgaCol], VGA_COLOR_TXT
+    pop esi
+    call vga_puts
+    call vga_newline
+    ret
+
+;--------------
+; in:   esi <- dbg msg
+; out:  regs preserved
+vga_give_fail:
+    push esi
+    mov byte [os_VgaCol], VGA_COLOR_FAIL
+    mov esi, os_MsgErr
+    call vga_puts
+    mov byte [os_VgaCol], VGA_COLOR_TXT
+    pop esi
+    call vga_puts
+    call vga_newline
+    ret
 
 ;-----------------
 ;   in <- dl=hex
@@ -195,16 +231,27 @@ vga_putd:
     pop edx
     ret
 
-vga_CRTCAddr dw 0x3D4 ;port (+1 is data)
+vga_CRTCAddr dw 0x3D4 ;port (+1 is data) (CHANGE TO SYS VAR AT SOME POINT)
 
 vga_init:
-    mov word [vga_CsrX], 0x0
-    mov word [vga_CsrY], 0x0
+    mov dword [os_VgaAddr], 0xb8000
+    mov dword [os_VgaSize], 2000d
+    mov byte [os_VgaCol], 0x07
+
+    mov word [os_ScrW], 0x50 
+    mov word [os_ScrH], 0x18
+    mov word [os_CsrX], 0x0
+    mov word [os_CsrY], 0x0
+
     call vga_clear
-    call vga_enable_csr
     call vga_update
-.done:
+    call vga_disable_csr
+
+    mov esi, .msg_Ok
+    call vga_give_ok
     ret
+;msgs
+.msg_Ok: db "VGA has been initialized succesfully", 0x0
 
 ;-
 ; vga_clear
@@ -213,9 +260,9 @@ vga_init:
 vga_clear:
     push edi
 
-    mov edi, [vga_Addr]
-    mov eax, [vga_Size]
-    mov dl, [vga_Color]
+    mov edi, [os_VgaAddr]
+    mov eax, [os_VgaSize]
+    mov dl, [os_VgaCol]
     xor ecx, ecx
 .lp:
     mov byte [edi+ecx], 0
@@ -274,10 +321,10 @@ vga_update:
     push ebx
     push edx
 
-    mov al, byte [vga_Width]
-    mov dl, byte [vga_CsrY]
+    mov al, byte [os_ScrW]
+    mov dl, byte [os_CsrY]
     mul dl
-    mov dl, byte [vga_CsrX]
+    mov dl, byte [os_CsrX]
     xor dh, dh
     add ax, dx
     mov bx, ax ;store for later
@@ -307,27 +354,27 @@ vga_update:
 ;   out <- allreg preserved
 vga_inc:
     push eax
-    inc word [vga_CsrX]
-    mov ax, word [vga_CsrX]
-    cmp ax, word [vga_Width]
+    inc word [os_CsrX]
+    mov ax, word [os_CsrX]
+    cmp ax, word [os_ScrW]
     jne .done
 
-    mov word [vga_CsrX], 0
-    inc word [vga_CsrY]
+    mov word [os_CsrX], 0
+    inc word [os_CsrY]
 .done:
     pop eax
     ret
 
 vga_dec:
     push eax
-    cmp word [vga_CsrX], 0
+    cmp word [os_CsrX], 0
     jne .done
-    dec word [vga_CsrY]
-    mov ax, [vga_Width]
-    mov word [vga_CsrX], ax
+    dec word [os_CsrY]
+    mov ax, [os_ScrW]
+    mov word [os_CsrX], ax
 
 .done:
-    dec word [vga_CsrX]
+    dec word [os_CsrX]
     pop eax
     ret
 
@@ -347,18 +394,18 @@ vga_putc:
     mov bl, al
     xor eax, eax
 
-    mov al, byte [vga_CsrY]
-    mov cl, byte [vga_Width]
+    mov al, byte [os_CsrY]
+    mov cl, byte [os_ScrW]
     mul cl
     add ax, ax
-    mov cx, word [vga_CsrX]
+    mov cx, word [os_CsrX]
     add ax, cx
     add ax, cx
 
-    mov edx, dword [vga_Addr]
+    mov edx, dword [os_VgaAddr]
     mov byte [edx+eax], bl
     add edx, 1
-    mov bl, [vga_Color]
+    mov bl, [os_VgaCol]
     mov byte [edx+eax],bl
 
     call vga_inc
@@ -390,13 +437,13 @@ vga_puts:
     ret
 
 vga_newline:
-    inc word [vga_CsrY]
-    mov word [vga_CsrX], 0x0
+    inc word [os_CsrY]
+    mov word [os_CsrX], 0x0
     call vga_update
     ret
 
 vga_newline_preserve:
-    inc word [vga_CsrY]
+    inc word [os_CsrY]
     call vga_update
     ret
 
@@ -456,12 +503,12 @@ vga_dump_regs:
     push edx
     push esi
 
-    mov byte [vga_Color], VGA_COLOR_REG_H
+    mov byte [os_VgaCol], VGA_COLOR_REG_H
     mov dword [_TempDWord_0], esi
     mov esi, dbg_str_0
     call vga_puts
 
-    mov byte [vga_Color], VGA_COLOR_REG
+    mov byte [os_VgaCol], VGA_COLOR_REG
     call vga_newline
 
     mov dword [_TempDWord_0], edx
@@ -500,18 +547,3 @@ vga_dump_regs:
 ; Debug Strings
 dbg_str_0 db "[Debug]", 0x0
 
-;
-;   Colors!!!
-;
-
-VGA_COLOR_TXT equ 0x07
-
-VGA_COLOR_SUCCESS equ 0x02
-
-VGA_COLOR_FAIL equ 0x04
-VGA_COLOR_FAIL_H equ 0x40
-
-VGA_COLOR_INTERRUPT equ 0x5f
-
-VGA_COLOR_REG equ 0x03
-VGA_COLOR_REG_H equ 0x30

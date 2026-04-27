@@ -8,7 +8,7 @@ int_msg db "Interrupt 0x", 0x0
 ; out:  regs preserved
 interrupt_handler:
     pusha
-    mov byte [vga_Color], VGA_COLOR_INTERRUPT
+    mov byte [os_VgaCol], VGA_COLOR_INTERRUPT
     mov esi, int_msg
     call vga_puts
     call vga_putb
@@ -36,7 +36,7 @@ irq0: ;0x20 REMAPPED TO HARDWARE TIMER)
     iret
 
 ;------------------
-; in:   ecx <- milliseconds65
+; in:   ecx <- milliseconds
 ; out:  regs preserved
 os_wait:
     mov dword [os_Timer], ecx
